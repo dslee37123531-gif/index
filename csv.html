@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSV 위경도 지도 시각화 도구</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- PapaParse for CSV Parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* 지도 영역 높이 확보 및 둥근 모서리 */
+    #map {
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+    /* 스크롤바 커스텀 */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-screen flex flex-col overflow-hidden">
+
+  <!-- 헤더 -->
+  <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0 shadow-sm z-10">
+    <div class="flex items-center gap-3">
+      <div class="bg-indigo-600 p-2 rounded-lg text-white">
+        <i data-lucide="map-pin" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight">CSV 위경도 지도 시각화</h1>
+        <p class="text-xs text-slate-500">CSV 파일을 불러와 지도에 마커로 시각화합니다.</p>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button id="btn-sample" class="flex items-center gap-2 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg text-sm font-semibold transition-colors">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span>샘플 데이터 로드</span>
+      </button>
+      <button id="btn-reset" class="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-sm font-semibold transition-colors">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        <span>초기화</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 레이아웃 -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    
+    <!-- 사이드바 (설정 및 파일 업로드) -->
+    <aside class="w-full lg:w-[400px] bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-y-auto p-6 space-y-6 z-20">
+      
+      <!-- 파일 업로드 영역 -->
+      <div>
+        <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">1. CSV 파일 업로드</h2>
+        <div id="drop-zone" class="border-2 border-dashed border-slate-200 hover:border-indigo-500 bg-slate-50 hover:bg-indigo-50/30 rounded-xl p-6 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 group">
+          <input type="file" id="file-input" accept=".csv" class="hidden">
+          <div class="bg-white p-3 rounded-full shadow-sm text-slate-400 group-hover:text-indigo-500 transition-colors">
+            <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-700 mt-2">클릭하거나 CSV 파일을 드래그하세요</p>
+          <p class="text-xs text-slate-400">지원 형식: .csv (위도, 경도 필수 포함)</p>
+        </div>
+        <div id="file-info" class="hidden mt-3 p-3 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-between">
+          <div class="flex items-center gap-2 overflow-hidden">
+            <i data-lucide="file-text" class="text-indigo-500 shrink-0 w-5 h-5"></i>
+            <span id="file-name" class="text-xs font-medium text-slate-700 truncate">파일명.csv</span>
+          </div>
+          <span id="row-count" class="text-xs font-semibold bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full shrink-0">0개 행</span>
+        </div>
+      </div>
+
+      <!-- 컬럼 매핑 -->
+      <div id="mapping-section" class="opacity-50 pointer-events-none transition-opacity duration-300">
+        <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">2. 위경도 열 설정</h2>
+        <div class="space-y-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">위도 (Latitude) 컬럼</label>
+            <select id="select-lat" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">경도 (Longitude) 컬럼</label>
+            <select id="select-lng" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">라벨/제목 컬럼 (선택사항)</label>
+            <select id="select-label" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">-- 없음 --</option>
+            </select>
+          </div>
+          <button id="btn-apply" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm py-2 px-4 rounded-lg shadow-sm hover:shadow transition-all flex items-center justify-center gap-2">
+            <i data-lucide="map" class="w-4 h-4"></i>
+            지도에 표시하기
+          </button>
+        </div>
+      </div>
+
+      <!-- 스타일 커스터마이징 -->
+      <div id="style-section" class="opacity-50 pointer-events-none transition-opacity duration-300">
+        <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">3. 원형 마커 스타일 설정</h2>
+        <div class="space-y-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1 flex justify-between">
+              <span>원형 크기 (반지름)</span>
+              <span id="radius-val" class="text-indigo-600 font-bold">8px</span>
+            </label>
+            <input type="range" id="input-radius" min="2" max="30" value="8" class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1 flex justify-between">
+              <span>채우기 불투명도</span>
+              <span id="opacity-val" class="text-indigo-600 font-bold">0.6</span>
+            </label>
+            <input type="range" id="input-opacity" min="1" max="10" value="6" class="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">마커 색상</label>
+            <div class="flex flex-wrap gap-2 mt-1">
+              <button class="color-btn w-6 h-6 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-600" data-color="#4f46e5"></button>
+              <button class="color-btn w-6 h-6 rounded-full bg-red-500 hover:ring-2 ring-offset-2 ring-red-500" data-color="#ef4444"></button>
+              <button class="color-btn w-6 h-6 rounded-full bg-emerald-500 hover:ring-2 ring-offset-2 ring-emerald-500" data-color="#10b981"></button>
+              <button class="color-btn w-6 h-6 rounded-full bg-amber-500 hover:ring-2 ring-offset-2 ring-amber-500" data-color="#f59e0b"></button>
+              <button class="color-btn w-6 h-6 rounded-full bg-pink-500 hover:ring-2 ring-offset-2 ring-pink-500" data-color="#ec4899"></button>
+              <button class="color-btn w-6 h-6 rounded-full bg-violet-600 hover:ring-2 ring-offset-2 ring-violet-600" data-color="#7c3aed"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- 지도 영역 -->
+    <div class="flex-1 relative h-full">
+      <div id="map"></div>
+      
+      <!-- 커스텀 알림/안내 메시지 레이어 -->
+      <div id="toast" class="absolute top-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 text-sm font-medium z-[1000] opacity-0 pointer-events-none transition-all duration-300 transform translate-y-[-10px]">
+        <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+        <span id="toast-message">안내문구입니다.</span>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // 전역 상태 변수
+    let map;
+    let markerLayerGroup;
+    let parsedData = [];
+    let headers = [];
+    let selectedColor = '#4f46e5'; // 기본 인디고 색상
+
+    // DOM 요소 캐싱
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const fileInfo = document.getElementById('file-info');
+    const fileNameText = document.getElementById('file-name');
+    const rowCountText = document.getElementById('row-count');
+    const mappingSection = document.getElementById('mapping-section');
+    const styleSection = document.getElementById('style-section');
+    const selectLat = document.getElementById('select-lat');
+    const selectLng = document.getElementById('select-lng');
+    const selectLabel = document.getElementById('select-label');
+    const btnApply = document.getElementById('btn-apply');
+    const btnReset = document.getElementById('btn-reset');
+    const btnSample = document.getElementById('btn-sample');
+    const inputRadius = document.getElementById('input-radius');
+    const radiusVal = document.getElementById('radius-val');
+    const inputOpacity = document.getElementById('input-opacity');
+    const opacityVal = document.getElementById('opacity-val');
+    const colorButtons = document.querySelectorAll('.color-btn');
+
+    // 1. 지도 초기화
+    function initMap() {
+      // 기본 위경도는 대한민국 중심부 부근으로 설정
+      map = L.map('map').setView([36.3504, 127.3845], 7);
+      
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+
+      markerLayerGroup = L.layerGroup().addTo(map);
+    }
+
+    // Lucide 아이콘 활성화
+    lucide.createIcons();
+    initMap();
+
+    // 토스트 알림 메시지 함수
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = message;
+      toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-[-10px]');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-[-10px]');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3500);
+    }
+
+    // 2. CSV 파싱 및 컬럼 매핑 자동 감지
+    function handleCSVData(results, fileName) {
+      if (!results.data || results.data.length === 0) {
+        showToast("오류: 빈 파일이거나 읽을 수 없는 CSV 형식입니다.");
+        return;
+      }
+
+      parsedData = results.data;
+      headers = results.meta.fields || Object.keys(parsedData[0]);
+
+      // 파일 정보 표시 업데이트
+      fileNameText.textContent = fileName;
+      rowCountText.textContent = `${parsedData.length.toLocaleString()}개 데이터`;
+      fileInfo.classList.remove('hidden');
+
+      // 드롭다운 채우기
+      selectLat.innerHTML = '';
+      selectLng.innerHTML = '';
+      selectLabel.innerHTML = '<option value="">-- 없음 --</option>';
+
+      headers.forEach(header => {
+        const optionLat = document.createElement('option');
+        optionLat.value = header;
+        optionLat.textContent = header;
+        selectLat.appendChild(optionLat);
+
+        const optionLng = document.createElement('option');
+        optionLng.value = header;
+        optionLng.textContent = header;
+        selectLng.appendChild(optionLng);
+
+        const optionLabel = document.createElement('option');
+        optionLabel.value = header;
+        optionLabel.textContent = header;
+        selectLabel.appendChild(optionLabel);
+      });
+
+      // 지능적 위경도 열 자동 매핑 찾기
+      const latKeywords = ['위도', 'lat', 'latitude', 'y', 'gps_y', 'y_coord'];
+      const lngKeywords = ['경도', 'lng', 'lon', 'longitude', 'x', 'gps_x', 'x_coord'];
+      const labelKeywords = ['이름', '명칭', '상호', 'name', 'title', 'id', 'place'];
+
+      const autoLat = headers.find(h => latKeywords.some(key => h.toLowerCase().includes(key)));
+      const autoLng = headers.find(h => lngKeywords.some(key => h.toLowerCase().includes(key)));
+      const autoLabel = headers.find(h => labelKeywords.some(key => h.toLowerCase().includes(key)));
+
+      if (autoLat) selectLat.value = autoLat;
+      if (autoLng) selectLng.value = autoLng;
+      if (autoLabel) selectLabel.value = autoLabel;
+
+      // 섹션 활성화 활성화
+      mappingSection.classList.remove('opacity-50', 'pointer-events-none');
+      showToast("CSV 파싱 완료! 위경도 컬럼을 확인 후 지도에 표시해 주세요.");
+    }
+
+    // 파일 로드 이벤트
+    function parseFile(file) {
+      Papa.parse(file, {
+        header: true,
+        dynamicTyping: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          handleCSVData(results, file.name);
+        },
+        error: function(err) {
+          showToast(`CSV 파싱 실패: ${err.message}`);
+        }
+      });
+    }
+
+    // 파일 업로드 바인딩
+    dropZone.addEventListener('click', () => fileInput.click());
+    
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        parseFile(e.target.files[0]);
+      }
+    });
+
+    // 드래그 앤 드롭 이벤트
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-indigo-500', 'bg-indigo-50/50');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50');
+      if (e.dataTransfer.files.length > 0) {
+        parseFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // 3. 지도 위에 원형 마커 그리기
+    function plotMarkers() {
+      const latCol = selectLat.value;
+      const lngCol = selectLng.value;
+      const labelCol = selectLabel.value;
+
+      if (!latCol || !lngCol) {
+        showToast("오류: 위도와 경도 컬럼을 모두 선택해야 합니다.");
+        return;
+      }
+
+      markerLayerGroup.clearLayers();
+      const bounds = [];
+      let successCount = 0;
+
+      const radius = parseInt(inputRadius.value);
+      const opacity = parseFloat(inputOpacity.value) / 10;
+
+      parsedData.forEach((row, idx) => {
+        const latVal = parseFloat(row[latCol]);
+        const lngVal = parseFloat(row[lngCol]);
+
+        // 올바른 숫자인지 검증
+        if (!isNaN(latVal) && !isNaN(lngVal) && latVal >= -90 && latVal <= 90 && lngVal >= -180 && lngVal <= 180) {
+          bounds.push([latVal, lngVal]);
+          
+          // 동그라미 마커 생성
+          const marker = L.circleMarker([latVal, lngVal], {
+            radius: radius,
+            fillColor: selectedColor,
+            color: '#ffffff', // 테두리는 흰색
+            weight: 1.5,
+            opacity: 1,
+            fillOpacity: opacity
+          });
+
+          // 팝업 내용 조립
+          let popupContent = `<div class="p-1 font-sans max-h-48 overflow-y-auto">`;
+          
+          if (labelCol && row[labelCol]) {
+            popupContent += `<h3 class="font-bold text-sm text-slate-900 border-b pb-1 mb-2">${row[labelCol]}</h3>`;
+          } else {
+            popupContent += `<h3 class="font-bold text-sm text-slate-900 border-b pb-1 mb-2">지점 #${idx + 1}</h3>`;
+          }
+
+          popupContent += `<table class="text-xs text-slate-600 w-full">`;
+          Object.entries(row).forEach(([key, val]) => {
+            popupContent += `<tr>
+              <td class="font-medium text-slate-400 pr-3 py-0.5 align-top">${key}</td>
+              <td class="text-slate-700 py-0.5 break-all">${val !== null ? val : '-'}</td>
+            </tr>`;
+          });
+          popupContent += `</table></div>`;
+
+          marker.bindPopup(popupContent);
+          markerLayerGroup.addLayer(marker);
+          successCount++;
+        }
+      });
+
+      if (successCount > 0) {
+        // 모든 마커가 잘 보이도록 지도 영역 확장 조정
+        map.fitBounds(L.latLngBounds(bounds), { padding: [30, 30] });
+        styleSection.classList.remove('opacity-50', 'pointer-events-none');
+        showToast(`${successCount.toLocaleString()}개의 지점을 지도에 성공적으로 매핑했습니다.`);
+      } else {
+        showToast("오류: 위도 및 경도 데이터를 분석하여 지도 상에 플롯하지 못했습니다. 열의 숫자 형식을 확인하세요.");
+      }
+    }
+
+    btnApply.addEventListener('click', plotMarkers);
+
+    // 4. 스타일 실시간 조정
+    inputRadius.addEventListener('input', (e) => {
+      const radius = e.target.value;
+      radiusVal.textContent = `${radius}px`;
+      updateMarkerStyles();
+    });
+
+    inputOpacity.addEventListener('input', (e) => {
+      const opacity = e.target.value;
+      opacityVal.textContent = `${opacity / 10}`;
+      updateMarkerStyles();
+    });
+
+    // 색상 팔레트 클릭 동작
+    colorButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        colorButtons.forEach(b => b.classList.remove('ring-2', 'ring-indigo-600', 'ring-red-500', 'ring-emerald-500', 'ring-amber-500', 'ring-pink-500', 'ring-violet-600'));
+        
+        selectedColor = btn.getAttribute('data-color');
+        
+        // 링 스타일 적용
+        const baseColor = selectedColor;
+        if (baseColor === '#4f46e5') btn.classList.add('ring-2', 'ring-indigo-600');
+        else if (baseColor === '#ef4444') btn.classList.add('ring-2', 'ring-red-500');
+        else if (baseColor === '#10b981') btn.classList.add('ring-2', 'ring-emerald-500');
+        else if (baseColor === '#f59e0b') btn.classList.add('ring-2', 'ring-amber-500');
+        else if (baseColor === '#ec4899') btn.classList.add('ring-2', 'ring-pink-500');
+        else if (baseColor === '#7c3aed') btn.classList.add('ring-2', 'ring-violet-600');
+
+        updateMarkerStyles();
+      });
+    });
+
+    function updateMarkerStyles() {
+      const radius = parseInt(inputRadius.value);
+      const opacity = parseFloat(inputOpacity.value) / 10;
+
+      markerLayerGroup.eachLayer((layer) => {
+        if (layer instanceof L.CircleMarker) {
+          layer.setStyle({
+            radius: radius,
+            fillColor: selectedColor,
+            fillOpacity: opacity
+          });
+        }
+      });
+    }
+
+    // 5. 샘플 데이터 로드 기능 (한국 주요 관광지 예시)
+    btnSample.addEventListener('click', () => {
+      const sampleCsv = `명칭,위도,경도,구분,설명
+서울 경복궁,37.5796,126.9770,역사,조선 왕조의 법궁
+부산 해운대,35.1587,129.1604,자연,유명한 모래사장의 해수욕장
+제주 한라산,33.3617,126.5292,자연,대한민국 최고봉 국립공원
+경주 첨성대,35.8347,129.2190,역사,동양 최고 오래된 천문대
+강릉 경포대,37.7955,128.8964,자연,호수와 바다가 만나는 절경
+인천 차이나타운,37.4759,126.6180,문화,이국적인 먹거리와 근대 역사
+수원 화성,37.2891,127.0118,역사,유네스코 세계문화유산 성곽
+전주 한옥마을,35.8147,127.1526,문화,전통 한옥 주거 양식 보존 구역`;
+
+      Papa.parse(sampleCsv, {
+        header: true,
+        dynamicTyping: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          handleCSVData(results, "한국_관광지_샘플.csv");
+          // 자동 매핑 후 플롯 실행
+          setTimeout(plotMarkers, 100);
+        }
+      });
+    });
+
+    // 6. 초기화 기능
+    btnReset.addEventListener('click', () => {
+      markerLayerGroup.clearLayers();
+      parsedData = [];
+      headers = [];
+      map.setView([36.3504, 127.3845], 7);
+      
+      fileInfo.classList.add('hidden');
+      fileInput.value = '';
+      
+      selectLat.innerHTML = '';
+      selectLng.innerHTML = '';
+      selectLabel.innerHTML = '<option value="">-- 없음 --</option>';
+
+      mappingSection.classList.add('opacity-50', 'pointer-events-none');
+      styleSection.classList.add('opacity-50', 'pointer-events-none');
+      
+      showToast("데이터가 초기화되었습니다.");
+    });
+  </script>
+</body>
+</html>

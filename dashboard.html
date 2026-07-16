@@ -1,0 +1,530 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>국립농업박물관 2026년 1/4분기 운영 및 인력 현황 대시보드</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 12mm;
+            background-color: #f7f9fc;
+        }
+        * {
+            box-sizing: border-box;
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f7f9fc;
+            color: #333333;
+            font-size: 9pt;
+            line-height: 1.4;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e4620, #2d6a4f);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 18pt;
+            font-weight: bold;
+            letter-spacing: -0.5px;
+        }
+        .header p {
+            margin: 5px 0 0 0;
+            font-size: 9.5pt;
+            color: #d8f3dc;
+        }
+
+        /* Top Key Metrics Row */
+        .metrics-container {
+            display: table;
+            width: 100%;
+            margin-bottom: 15px;
+            table-layout: fixed;
+        }
+        .metric-card {
+            display: table-cell;
+            background-color: white;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+            width: 25%;
+        }
+        .metric-card:not(:last-child) {
+            border-right: 12px solid #f7f9fc; /* space simulator */
+        }
+        .metric-title {
+            font-size: 8pt;
+            color: #64748b;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .metric-value {
+            font-size: 14pt;
+            font-weight: bold;
+            color: #1b4332;
+        }
+        .metric-sub {
+            font-size: 7.5pt;
+            color: #52b788;
+            margin-top: 3px;
+        }
+
+        /* Two Column Layout */
+        .columns {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-bottom: 15px;
+        }
+        .left-col {
+            display: table-cell;
+            width: 58%;
+            padding-right: 10px;
+            vertical-align: top;
+        }
+        .right-col {
+            display: table-cell;
+            width: 42%;
+            padding-left: 10px;
+            vertical-align: top;
+        }
+
+        /* Card Elements */
+        .card {
+            background-color: white;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            margin-bottom: 12px;
+            page-break-inside: avoid;
+        }
+        .card-title {
+            font-size: 10pt;
+            font-weight: bold;
+            color: #1e4620;
+            border-left: 4px solid #40916c;
+            padding-left: 8px;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 7.5pt;
+            margin-bottom: 5px;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 5px 6px;
+            text-align: center;
+        }
+        th {
+            background-color: #f1f5f9;
+            color: #334155;
+            font-weight: bold;
+        }
+        tr:nth-child(even) td {
+            background-color: #f8fafc;
+        }
+        
+        .highlight-row {
+            background-color: #e8f5e9 !important;
+            font-weight: bold;
+        }
+
+        /* Chart/Visual Mockups */
+        .bar-chart {
+            margin-top: 8px;
+        }
+        .bar-row {
+            margin-bottom: 6px;
+        }
+        .bar-label {
+            font-size: 7.5pt;
+            color: #475569;
+            display: inline-block;
+            width: 70px;
+        }
+        .bar-container {
+            display: inline-block;
+            width: calc(100% - 120px);
+            background-color: #e2e8f0;
+            height: 10px;
+            border-radius: 5px;
+            vertical-align: middle;
+            position: relative;
+        }
+        .bar-fill {
+            background-color: #40916c;
+            height: 100%;
+            border-radius: 5px;
+        }
+        .bar-value {
+            display: inline-block;
+            width: 40px;
+            text-align: right;
+            font-size: 7.5pt;
+            font-weight: bold;
+            color: #334155;
+        }
+
+        /* Gender Balance Bar */
+        .gender-ratio {
+            height: 16px;
+            background-color: #64b5f6; /* Male Blue */
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+            color: white;
+            font-size: 7.5pt;
+            font-weight: bold;
+            line-height: 16px;
+            text-align: center;
+        }
+        .gender-female {
+            float: right;
+            background-color: #f48fb1; /* Female Pink */
+            height: 100%;
+        }
+
+        /* Executive Compensation Callout */
+        .comp-table th {
+            background-color: #e2e8f0;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 7pt;
+            font-weight: bold;
+            border-radius: 4px;
+            color: white;
+        }
+        .badge-green { background-color: #2d6a4f; }
+        .badge-orange { background-color: #d97706; }
+        .badge-red { background-color: #dc2626; }
+        .badge-blue { background-color: #2563eb; }
+
+        .list-unstyled {
+            padding-left: 12px;
+            margin: 0;
+        }
+        .list-unstyled li {
+            margin-bottom: 4px;
+            font-size: 8pt;
+            position: relative;
+            list-style-type: square;
+            color: #475569;
+        }
+        
+        .math {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            font-weight: bold;
+            color: #1e4620;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>국립농업박물관 2026년 1/4분기 운영 및 인력 현황 대시보드</h1>
+        <p>통합 공시 자료 기반 핵심 지표 및 구조적 분석 보고서 (2026년 3월 31일 기준)</p>
+    </div>
+
+    <!-- Key Metrics Row -->
+    <div class="metrics-container">
+        <div class="metric-card">
+            <div class="metric-title">총 정원 / 현원</div>
+            <div class="metric-value">125명 / 121명</div>
+            <div class="metric-sub">충원율 96.8% (임원 제외)</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title">여성 인력 비중</div>
+            <div class="metric-value">55.4%</div>
+            <div class="metric-sub">여성 현원 67명 / 남성 54명</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title">기관장 평균 연봉</div>
+            <div class="metric-value">153,147천원</div>
+            <div class="metric-sub">기본급 1.5억 + 고정수당/복리후생</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title">26년 Q1 채용 및 인턴</div>
+            <div class="metric-value">신규 3명 / 인턴 6명</div>
+            <div class="metric-sub">무기직 3명 / 체험형 인턴 6명</div>
+        </div>
+    </div>
+
+    <!-- Main Section -->
+    <div class="columns">
+        
+        <!-- Left Column: 人力 & 採用 -->
+        <div class="left-col">
+            
+            <!-- 임직원 수 변동 추이 -->
+            <div class="card">
+                <div class="card-title">연도별 임직원 구성 및 성별 추이 (2022년~2026년 1/4분기)</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>구분</th>
+                            <th>2022년</th>
+                            <th>2023년</th>
+                            <th>2024년</th>
+                            <th>2025년</th>
+                            <th class="highlight-row">2026년 Q1</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>임직원 정원</strong></td>
+                            <td>125명</td>
+                            <td>125명</td>
+                            <td>125명</td>
+                            <td>125명</td>
+                            <td class="highlight-row">125명</td>
+                        </tr>
+                        <tr>
+                            <td>상임임원 (현원)</td>
+                            <td>4명</td>
+                            <td>4명</td>
+                            <td>4명</td>
+                            <td>4명</td>
+                            <td class="highlight-row">4명</td>
+                        </tr>
+                        <tr>
+                            <td>정규직 (현원)</td>
+                            <td>65명</td>
+                            <td>66명</td>
+                            <td>62명</td>
+                            <td>63명</td>
+                            <td class="highlight-row">65명</td>
+                        </tr>
+                        <tr>
+                            <td>무기계약직 (현원)</td>
+                            <td>50명</td>
+                            <td>48명</td>
+                            <td>51명</td>
+                            <td>49명</td>
+                            <td class="highlight-row">52명</td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td>여성 현원 (비중)</td>
+                            <td>63명 (50.4%)</td>
+                            <td>67명 (53.6%)</td>
+                            <td>65명 (52.0%)</td>
+                            <td>64명 (51.2%)</td>
+                            <td>67명 (55.4%)</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="margin-top: 8px; font-size: 7.5pt; color: #64748b;">
+                    💡 <strong>특이사항:</strong> 기간제 비정규직 근로자는 '25년 12명에서 '26년 1/4분기 4명으로 대폭 감소하여 고용 안정성 증대.
+                </div>
+            </div>
+
+            <!-- 직급별 인원 상세 현황 -->
+            <div class="card">
+                <div class="card-title">직급별 성별 구성비 현황 및 유리천장 지수 분석</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>직급</th>
+                            <th>정원</th>
+                            <th>현원</th>
+                            <th>남성 (비중)</th>
+                            <th>여성 (비중)</th>
+                            <th>남여 성비 비율</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>상임임원</strong></td>
+                            <td>4명</td>
+                            <td>4명</td>
+                            <td>4명 (100%)</td>
+                            <td>0명 (0%)</td>
+                            <td><span class="badge badge-red">남성 편중</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>1급</strong></td>
+                            <td>6명</td>
+                            <td>3명</td>
+                            <td>3명 (100%)</td>
+                            <td>0명 (0%)</td>
+                            <td><span class="badge badge-red">남성 편중</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2급</strong></td>
+                            <td>13명</td>
+                            <td>7명</td>
+                            <td>5명 (71.4%)</td>
+                            <td>2명 (28.6%)</td>
+                            <td><span class="badge badge-orange">남성 우세</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>3급</strong></td>
+                            <td>17명</td>
+                            <td>14명</td>
+                            <td>7명 (50.0%)</td>
+                            <td>7명 (50.0%)</td>
+                            <td><span class="badge badge-blue">완전 균등</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>4급</strong></td>
+                            <td>17명</td>
+                            <td>26명</td>
+                            <td>13명 (50.0%)</td>
+                            <td>13명 (50.0%)</td>
+                            <td><span class="badge badge-blue">완전 균등</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>5급</strong></td>
+                            <td>15명</td>
+                            <td>15명</td>
+                            <td>3명 (20.0%)</td>
+                            <td>12명 (80.0%)</td>
+                            <td><span class="badge badge-orange">여성 우세</span></td>
+                        </tr>
+                        <tr class="highlight-row">
+                            <td><strong>정규직 합계</strong></td>
+                            <td>72명</td>
+                            <td>69명</td>
+                            <td>35명 (50.7%)</td>
+                            <td>34명 (49.3%)</td>
+                            <td><span class="badge badge-green">최적 성비</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>무기계약직</strong></td>
+                            <td>53명</td>
+                            <td>52명</td>
+                            <td>22명 (42.3%)</td>
+                            <td>30명 (57.7%)</td>
+                            <td><span class="badge badge-orange">여성 우세</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="margin-top: 8px;">
+                    <div style="font-size: 8pt; font-weight: bold; color: #1e4620;">성별 분포 (전체 임원+정규직+무기직 121명 기준):</div>
+                    <div class="gender-ratio">
+                        <span style="float: left; padding-left: 10px;">남성 54명 (44.6%)</span>
+                        <div class="gender-female" style="width: 55.4%;">여성 67명 (55.4%)</div>
+                    </div>
+                    <div style="font-size: 7.5pt; color: #64748b; line-height: 1.3;">
+                        🚨 <strong>인력 구조 분석:</strong> 전체 여성 비중은 55.4%로 높지만, 고위직(1급 이상) 및 임원의 여성 임용 사례가 부재하여 상위 직급에서의 젠더 불균형 완화 대책이 필요합니다.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: 報酬 & 懲戒 & 採用 -->
+        <div class="right-col">
+            
+            <!-- 임원 보수 체계 -->
+            <div class="card">
+                <div class="card-title">2026년 임원 연봉 및 수당 구성 (예산 기준)</div>
+                <table class="comp-table">
+                    <thead>
+                        <tr>
+                            <th>구분</th>
+                            <th>기본급</th>
+                            <th>고정수당 및 복리후생</th>
+                            <th>연봉 총합</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="font-weight: bold;">
+                            <td>상임기관장</td>
+                            <td>150,467</td>
+                            <td>2,680</td>
+                            <td style="color:#1b4332;">153,147</td>
+                        </tr>
+                        <tr>
+                            <td>상임이사</td>
+                            <td>120,373</td>
+                            <td>2,626</td>
+                            <td>122,999</td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <!-- Bar chart representing Executive Pay comparison -->
+                <div class="bar-chart">
+                    <div class="bar-row">
+                        <span class="bar-label">상임기관장</span>
+                        <div class="bar-container">
+                            <div class="bar-fill" style="width: 100%;"></div>
+                        </div>
+                        <span class="bar-value">1.53억</span>
+                    </div>
+                    <div class="bar-row">
+                        <span class="bar-label">상임이사</span>
+                        <div class="bar-container">
+                            <div class="bar-fill" style="width: 80.3%; background-color: #52b788;"></div>
+                        </div>
+                        <span class="bar-value">1.23억</span>
+                    </div>
+                </div>
+                
+                <ul class="list-unstyled" style="margin-top: 10px;">
+                    <li>상임임원 평균 연봉은 <span class="math">130,536,000원</span> 수준입니다.</li>
+                    <li>비상임 임원(이사·감사)은 회당 약 <span class="math">2,000,000원</span> 수준의 심의·회의 수당을 실비 지급받습니다.</li>
+                    <li>경영평가 성과급은 현 시점 예산 0원으로 반영, 차후 평가 완료 후 확정 지급 예정입니다.</li>
+                </ul>
+            </div>
+
+            <!-- 채용 및 이직 특이사항 -->
+            <div class="card">
+                <div class="card-title">채용·인턴십 및 이직 트렌드</div>
+                <ul class="list-unstyled">
+                    <li><strong>안정적 고용 지향:</strong> 2022년 설립 초기 65명의 대규모 임용 이후 소수 결원 중심의 정예 채용 유지 중.</li>
+                    <li><strong>2026년 1/4분기 성과:</strong> 무기직 신규채용 3명, 체험형 인턴 6명(이 중 여성이 4명) 채용 완료.</li>
+                    <li><strong>성별 이직률 격차:</strong> 2025년 기준 남성 이직률(<span class="math">9.8%</span>)이 여성 이직률(<span class="math">4.8%</span>) 대비 약 2배 이상 높게 기록됨.</li>
+                    <li><strong>윤리 경영 지표:</strong> 최근 5년 내 퇴직 임직원의 유관 자회사 재취업 건수 <span class="math">0건</span>으로 유착 리스크 없음.</li>
+                </ul>
+            </div>
+
+            <!-- 징계 제도 및 사후 조치 -->
+            <div class="card">
+                <div class="card-title">내부 통제 및 징계 제도 현황</div>
+                
+                <div style="background-color: #fcf8e3; border-left: 3px solid #f0ad4e; padding: 6px 10px; margin-bottom: 8px; border-radius: 4px;">
+                    <strong style="color: #8a6d3b; font-size: 8pt;">최근 주요 징계 처분 결과:</strong>
+                    <table style="margin-top: 5px; background: transparent; border: none; font-size: 7pt;">
+                        <tr style="background: transparent;">
+                            <td style="border: none; text-align: left; padding: 1px 0;"><span class="badge badge-orange">2023년</span> 감봉 2건 (위임전결/복무규정 위반)</td>
+                        </tr>
+                        <tr style="background: transparent;">
+                            <td style="border: none; text-align: left; padding: 1px 0;"><span class="badge badge-red">2024년</span> 견책 1건 (성희롱·직장내 괴롭힘 예방지침 위반)</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <ul class="list-unstyled">
+                    <li><strong>의결 정족수:</strong> 재적 위원 <span class="math">2/3</span> 이상 출석, 출석 위원 과반수 찬성 의결.</li>
+                    <li><strong>징계 위원회 구성:</strong> 경영본부장(위원장) 및 실장급 이상 보직자. 공정성을 위해 필요 시 외부위원 수혈 가능.</li>
+                    <li><strong>징계 절차의 투명성:</strong> 처분 대상자 서면 통보 및 인사위원회 부의 전 반드시 정당한 소명 기회 부여. 이의제기 시 재심 절차 탑재.</li>
+                </ul>
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>
